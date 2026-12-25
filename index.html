@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff">
+<title>para_jeamy.ipynb</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%23d9730d' stroke-width='4'%3E%3Cpath d='M16 6h8v5h5v5h5v8h-5v5h-5v5h-8v-5h-5v-5H6v-8h5v-5h5z'/%3E%3Ccircle cx='20' cy='20' r='4'/%3E%3C/svg%3E">
+<meta property="og:title" content="para_jeamy.ipynb">
+<meta property="og:description" content="Me preguntaste qué es Python. Ejecútalo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Allura&family=Alegreya:ital,wght@0,500;1,500&family=Overpass:wght@500;700;900&family=Overpass+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+
+<!-- 1. El cuaderno: tres celdas que se ejecutan una por una -->
+<section id="editor" aria-label="Cuaderno para_jeamy.ipynb">
+  <header class="barra">
+    <div class="titulo-cuaderno">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M16 6h8v5h5v5h5v8h-5v5h-5v5h-8v-5h-5v-5H6v-8h5v-5h5z"/><circle cx="20" cy="20" r="4.6"/></svg>
+      <div><p class="nombre">para_jeamy.ipynb</p><p class="menu" aria-hidden="true"><span>Archivo</span><span>Editar</span><span>Ver</span><span>Insertar</span><span>Entorno de ejecución</span><span>Ayuda</span></p></div>
+    </div>
+    <div class="herramientas"><span aria-hidden="true">+ Código</span><span aria-hidden="true">+ Texto</span><button id="todo" type="button">Ejecutar todo</button><span class="estado" id="estado" role="status">Conectado</span></div>
+  </header>
+  <div id="celdas">
+    <article class="celda texto"><h1>Para Jeamy</h1><p>Me preguntaste qué es Python. Es esto: escribes lo que quieres que pase, y lo ejecutas.</p><p>Presiona el botón <span class="mini" aria-hidden="true"></span> de cada celda. Mejor con volumen.</p></article>
+  </div>
+</section>
+
+<!-- 2. El viaje -->
+<section id="viaje" aria-label="Viaje de Juliaca a Cusco" hidden>
+  <div id="lienzo"></div>
+  <p id="tramo"><b>PE-3S</b><span id="km"></span></p>
+  <button id="sonido" type="button" aria-pressed="true">Sonido: sí</button>
+  <div id="letrero" role="status"></div>
+  <p id="instruccion">Mantén presionado para avanzar</p>
+  <button id="saltar" type="button">Ir directo a Cusco</button>
+  <div id="llegada" hidden>
+    <p id="cuenta"></p>
+    <div class="opciones"><button id="verCarta" type="button">Tienes una carta</button><button id="otraVez" type="button">Repetir el viaje</button></div>
+  </div>
+</section>
+
+<!-- 3. La carta -->
+<main id="carta" hidden>
+  <div id="fondoCarta" aria-hidden="true"></div>
+  <button id="cerrarCarta" type="button" aria-label="Cerrar la carta y volver a la plaza"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  <button id="musica" type="button" aria-pressed="true">Sonido: sí</button>
+
+  <div id="mesa">
+    <button id="sobre" type="button" aria-label="Carta para Jeamy. Tocar para abrirla.">
+      <span class="cara frente">
+        <span class="sello-postal"><img id="estampilla" alt=""><b>PERÚ</b></span>
+        <svg class="matasellos" viewBox="0 0 150 80" aria-hidden="true"><circle cx="40" cy="40" r="33"/><circle cx="40" cy="40" r="24"/><path id="aroMata" d="M12.5 40a27.5 27.5 0 0 1 55 0" stroke="none"/><text class="aro"><textPath href="#aroMata" startOffset="50%">CUSCO</textPath></text><text x="40" y="39">31 DIC</text><text x="40" y="51">2026</text><path d="M76 22q9-7 18 0t18 0 18 0 18 0M78 34q9-7 18 0t18 0 18 0 18 0M78 46q9-7 18 0t18 0 18 0 18 0M76 58q9-7 18 0t18 0 18 0 18 0"/></svg>
+        <span class="destino"><i>Para</i><strong>Jeamy</strong><small>Azángaro, Puno</small></span>
+      </span>
+      <span class="cara reverso">
+        <span class="dentro"></span><span class="papelito"></span><span class="bolsillo"></span><span class="solapa"></span>
+        <span class="lacre"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M16 6h8v5h5v5h5v8h-5v5h-5v5h-8v-5h-5v-5H6v-8h5v-5h5z"/><circle cx="20" cy="20" r="4.6"/></svg></span>
+      </span>
+    </button>
+    <p id="tocaSobre">Toca el sobre para abrirlo</p>
+  </div>
+
+  <article id="hoja" hidden>
+    <svg class="chakana" viewBox="0 0 40 40" aria-hidden="true"><path pathLength="1" d="M16 6h8v5h5v5h5v8h-5v5h-5v5h-8v-5h-5v-5H6v-8h5v-5h5z"/><circle pathLength="1" cx="20" cy="20" r="4.6"/></svg>
+    <h1 id="titulo">Para Jeamy</h1>
+    <p>Lo de Python era la excusa. En realidad es mi manera de escribir en código lo que a veces no me sale decir hablando.</p>
+    <p>Ya van a ser cuatro años que siempre termino volviendo a buscarte, y todavía no sé qué es ese “algo” que tienes. Tú dijiste que nunca lo sabría. Puede ser, pero me gusta seguir averiguándolo.</p>
+    <p>Este año te vi cansada, sin almorzar, volviendo de noche desde Putina y hasta perseguida por las abejas. Y aun así te reías. Por eso quiero que el 2027 te encuentre descansada, bien cenada y con alguien que, por una noche, te cuide a ti.</p>
+    <p>Yo estaré en Cusco desde el 30. Si vienes el 31, te recojo, cenamos sin apuro y a las doce estamos en la plaza mirando los fuegos. Y el primero de enero nadie pone alarma.</p>
+    <div class="recuerdos">
+      <figure class="tenemos"><img src="salineras.jpg" width="900" height="1028" alt="Jeamy y Wilfredo en las salineras de Maras"><figcaption>Esta ya la tenemos</figcaption></figure>
+      <figure class="falta">
+        <svg viewBox="0 0 180 205" role="img" aria-label="Dibujo de Machu Picchu"><path pathLength="1" d="M4 146 32 120C40 100 46 92 53 101L62 92C73 66 80 38 92 31c12 6 15 34 27 55l16 15 41 33"/><path pathLength="1" d="M88 44c-3 12-9 20-7 32s-5 18-4 28M97 48c4 10 3 18 8 28"/><path pathLength="1" d="M8 162h30v-9l7-7 7 7v9h14v-13l8-8 8 8v13h18v-10l7-7 7 7v10h12v-14l8-8 8 8v14h30"/><path pathLength="1" d="M14 172c40 5 110 5 152 0M24 182c34 5 96 5 132 0M36 192c28 4 78 4 108 0"/><path pathLength="1" d="M126 34q5-5 9 0q4-5 9 0M146 48q4-4 7 0q3-4 7 0"/></svg>
+        <figcaption>Esta nos falta</figcaption></figure>
+    </div>
+    <p>Lo de Machu Picchu lo planeamos esa noche, con fecha y todo. Yo sigo entrenando para la pose.</p>
+    <p class="pregunta">¿Recibimos juntos el 2027? Que esta vez nos salga mejor que el año pasado.</p>
+    <p class="firma">Wilfredo, cara de oso 🐻</p>
+    <nav class="respuestas" aria-label="Responder por WhatsApp">
+      <a class="si" data-msg="Me apunto 🙋🏻‍♀️ Nos vemos el 31 en Cusco. ¿A qué hora me recoges?">Me apunto</a>
+      <a data-msg="Quiero ir, pero tengo turno. ¿Buscamos otra fecha en enero?">Tengo turno, busquemos otra fecha</a>
+      <a data-msg="A ver, cuéntame más de ese plan 👀">Cuéntame más</a>
+      <a class="no" data-msg="Esta vez no voy a poder, pero me encantó 🩵">Esta vez no puedo</a>
+      <small>Se abre WhatsApp con el mensaje escrito. Lo puedes cambiar antes de enviarlo.</small>
+    </nav>
+  </article>
+  <button id="completa" type="button" hidden>Mostrar toda la carta</button>
+</main>
+
+<script type="module" src="viaje.js"></script>
+</body>
+</html>
