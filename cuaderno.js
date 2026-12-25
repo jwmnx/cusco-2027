@@ -1,7 +1,6 @@
 // El cuaderno: cada celda se escribe, se ejecuta y deja ver la siguiente.
 const $ = id => document.getElementById(id);
-const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const espera = ms => new Promise(r => setTimeout(r, quieto ? Math.min(ms, 60) : ms));
+const espera = ms => new Promise(r => setTimeout(r, ms));
 
 const Y = v => 226 - v * 1.78, puntos = [[56, 44], [106, 52], [130, 79], [152, 61], [173, 98], [206, 91], [240, 82], [288, 86], [336, 95]];
 const GRAFICO = `<svg class="grafico" viewBox="0 0 364 272" role="img" aria-label="Gráfico del cansancio de Jeamy de agosto a diciembre: sube hasta casi cien el primero de octubre, el día sin almorzar y con abejas, y cae el 31 de diciembre en Cusco.">
@@ -44,14 +43,14 @@ export function cuaderno({ alTocar, viajar }) {
   const caja = $("celdas"); let ocupado = false, seguido = false, actual = null;
 
   // Baja lo justo para que se vea el final de la celda, sin perder lo anterior.
-  const asomar = el => { const top = el.offsetTop + el.offsetHeight - caja.offsetTop + 28 - caja.clientHeight; if (top > caja.scrollTop) caja.scrollTo({ top, behavior: quieto ? "auto" : "smooth" }); };
+  const asomar = el => { const top = el.offsetTop + el.offsetHeight - caja.offsetTop + 28 - caja.clientHeight; if (top > caja.scrollTop) caja.scrollTo({ top, behavior: "smooth" }); };
 
   async function mostrar(i) {
     const d = CELDAS[i], el = document.createElement("article"); el.className = "celda codigo";
     el.innerHTML = `<div class="entrada"><button class="correr" type="button" aria-label="Ejecutar celda ${i + 1}"><i></i></button><span class="numero" aria-hidden="true">[${i + 1}]</span><pre>${d.codigo}</pre></div>`;
     caja.append(el); const pre = el.querySelector("pre"), boton = el.querySelector(".correr"); boton.addEventListener("click", () => correr(i, el));
     asomar(el);
-    if (!quieto) {
+    {
       // Las letras se destapan en su sitio: el renglón no salta mientras se escribe.
       const letras = [], nodos = [], w = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT); while (w.nextNode()) nodos.push(w.currentNode);
       for (const n of nodos) { const p = n.data.match(/\n|[^\n]{1,3}/g).map(t => { const s = document.createElement("span"); s.textContent = t; s.style.visibility = "hidden"; return s; }); n.replaceWith(...p); letras.push(...p); }

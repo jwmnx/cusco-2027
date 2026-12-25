@@ -1,7 +1,6 @@
 // La carta: el sobre se abre y una luz la escribe renglón por renglón.
 const $ = id => document.getElementById(id);
-const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const espera = ms => new Promise(r => setTimeout(r, quieto ? 0 : ms));
+const espera = ms => new Promise(r => setTimeout(r, ms));
 const carta = $("carta"), hoja = $("hoja"), sobre = $("sobre");
 
 const CLAVES = ["qué es ese “algo”", "te cuide a ti", "el 31, te recojo", "Machu Picchu", "juntos el 2027"];
@@ -18,7 +17,7 @@ let abierto = false;
 sobre.addEventListener("click", async () => {
   if (abierto) return; abierto = true;
   $("tocaSobre").style.visibility = "hidden";
-  if (!quieto) {
+  {
     // Si el celular va cargado, el fin de la animación puede tardar o no llegar: el reloj garantiza que la carta abra.
     const mueve = (el, a, b, ms, curva = "ease", extra = {}) => Promise.race([el.animate([a, b], { duration: ms, easing: curva, fill: "forwards", ...extra }).finished, new Promise(r => setTimeout(r, ms + (extra.delay ?? 0) + 120))]);
     const q = s => sobre.querySelector(s);
@@ -65,7 +64,6 @@ function lugar(el) { let x = 0, y = 0, w = el.offsetWidth, h = el.offsetHeight; 
 let relojes = [], pluma = null, sigue = false;
 
 function escribir() {
-  if (quieto) return;
   const pasos = [], ancho = parrafos[0].p.clientWidth; let t = T.titulo;
   const tinta = (el, dura, tam) => { const b = lugar(el); pasos.push({ el, x0: b.x - b.w * .15, x1: b.x + b.w * 1.15, y: b.y + b.h / 2, abajo: b.y + b.h, en: t, dura, tam, curva: CURVA }); t += dura; };
   tinta(titulo, T.tituloDura, 1.4); t += T.tras;

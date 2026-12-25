@@ -1,9 +1,10 @@
-import { crearMundo, L, ROMPEMUELLES, BACHES, EJES } from "./mundo.js?v=7";
-import { abrirCarta, cerrarCarta, musica } from "./carta.js?v=7";
-import { cuaderno } from "./cuaderno.js?v=7";
+import { crearMundo, L, ROMPEMUELLES, BACHES, EJES } from "./mundo.js?v=8";
+import { abrirCarta, cerrarCarta, musica } from "./carta.js?v=8";
+import { cuaderno } from "./cuaderno.js?v=8";
 
 const WHATSAPP = "51904161523";
 const $ = id => document.getElementById(id);
+// Varios celulares activan "reducir animaciones" con el ahorro de batería: el viaje se ve igual, solo se calma el temblor de la cámara.
 const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------------- 2. la carretera ---------------- */
@@ -19,7 +20,7 @@ const PARADAS = [
 ];
 
 let mundo, cuerdas = null;
-let s = 0, vel = 0, presionado = false, llegada = false, activo = false, giro = 0, giroX = null, tPlaza = 0, lento = .016, cuadros = 0;
+let s = 0, vel = 0, presionado = false, llegada = false, activo = false, giro = 0, giroX = null, tPlaza = 0, lento = .02, cuadros = 0, subida = false, techo = false, previa = null, minimo = .85;
 
 /* ---------------- sonido: motor y cohetes ---------------- */
 
@@ -76,9 +77,12 @@ function mostrarParada(i) {
 function cuadro(ahora) {
   if (!activo) return;
   requestAnimationFrame(cuadro);
-  const pausa = (ahora - antes) / 1000 || 0, dt = Math.min(.1, pausa); antes = ahora;
+  const pausa = (ahora - antes) / 1000 || 0, dt = Math.max(0, Math.min(.1, pausa)); antes = ahora;
   if (pausa < 1) lento += (dt - lento) * .06; // volver de otra pestaña no cuenta como equipo lento
-  if (++cuadros > 45 && lento > .036) { cuadros = 0; mundo.aliviar(); }
+  // La calidad se ajusta sola: baja si se arrastra y sube si sobra equipo. Si una subida no se sostiene, se deshace y no se insiste.
+  if (++cuadros > 45 && lento > (subida ? .027 : .036)) { cuadros = 0; if (subida) { mundo.nitidez(-1); subida = false; techo = true; } else if (previa) { if (lento > previa[0] * .9) { while (mundo.info().dpr < previa[1] && mundo.nitidez(1)); minimo = previa[1]; } previa = null; } else { const r = mundo.info().dpr; mundo.aliviar(minimo); if (mundo.info().dpr < r) previa = [lento, r]; } }
+  else if (cuadros > 110 && lento < .0187 && !techo) { cuadros = 0; subida = mundo.nitidez(1); techo = !subida; }
+  else if (cuadros > 200) { subida = false; previa = null; }
 
   const meta = L - 6, quiere = presionado && !llegada ? 50 : 0;
   vel += (Math.min(quiere, Math.max(5, (meta - s) * 1.2)) - vel) * Math.min(1, dt * (quiere ? 1.5 : 2.4));
@@ -86,7 +90,7 @@ function cuadro(ahora) {
   const previo = s; s = Math.min(meta, s + vel * dt);
   if (!llegada) for (const [q, bache] of GOLPES) for (const e of EJES) if (previo + e < q && s + e >= q) golpe(bache, e < 0);
   if (!llegada && s > meta - 1.5) llegar();
-  if (llegada) { tPlaza += dt; if (!quieto && Math.random() < dt * 1.25) mundo.lanzar(trueno); }
+  if (llegada) { tPlaza += dt; if (Math.random() < dt * 1.25) mundo.lanzar(trueno); }
   mundo.cuadro(dt, { s, vel, llegada, tPlaza, giro, frena });
 
   if (motor) { motor.gain.setTargetAtTime(conSonido && !llegada ? .16 + vel * .006 : 0, audio.currentTime, .15); motor.filtro.frequency.setTargetAtTime(130 + vel * 5, audio.currentTime, .2); }
@@ -104,7 +108,7 @@ function llegar() {
   for (const id of ["letrero", "instruccion", "saltar", "tramo"]) $(id).hidden = true;
   $("llegada").hidden = false;
   if (audio) { cuerdas ??= musica(audio); cuerdas(conSonido, true); }
-  if (!quieto) for (const [ms, x] of [[0, -14], [350, 16], [900, 0]]) setTimeout(() => mundo.lanzar(trueno, x), ms);
+  for (const [ms, x] of [[0, -14], [350, 16], [900, 0]]) setTimeout(() => mundo.lanzar(trueno, x), ms);
 }
 
 const MEDIANOCHE = new Date("2027-01-01T00:00:00-05:00");
@@ -166,7 +170,6 @@ async function ejecutar(avance) {
   } catch (e) { console.warn("Sin 3D:", e); $("editor").hidden = true; abrirFinal(); return; }
   activo = true; antes = performance.now(); mostrarParada(0);
   $("editor").classList.add("fuera"); setTimeout(() => { $("editor").hidden = true; }, 750);
-  if (quieto) llegar();
   requestAnimationFrame(cuadro);
 }
 
@@ -189,3 +192,9 @@ addEventListener("keydown", e => {
 });
 addEventListener("keyup", e => { if (e.key === " " || e.key === "ArrowUp") pisar(false); });
 document.addEventListener("visibilitychange", () => { if (audio) document.hidden ? audio.suspend() : audio.resume(); });
+
+// Con ?info en la dirección se ve cómo corre en cada equipo.
+if (new URLSearchParams(location.search).has("info")) {
+  const p = document.createElement("p"), t0 = performance.now(); let carga = 0; p.id = "info"; p.style.cssText = "position:fixed;left:6px;bottom:6px;z-index:99;margin:0;padding:5px 8px;font:11px/1.45 monospace;color:#fff;background:#000a;white-space:pre;pointer-events:none"; document.body.append(p);
+  setInterval(() => { if (!mundo) { p.textContent = "esperando el viaje"; return; } if (activo && !carga) carga = performance.now() - t0; const i = mundo.info(); p.textContent = `${Math.round(1 / lento)} cuadros/s  nitidez ${i.dpr}  nivel ${i.nivel}\ncarga medida ${i.medida}  total ${(carga / 1000).toFixed(1)} s\n${innerWidth}x${innerHeight} x${devicePixelRatio}  reducir: ${quieto ? "sí" : "no"}\n${i.gpu}`; }, 500);
+}
