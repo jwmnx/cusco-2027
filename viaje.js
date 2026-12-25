@@ -1,6 +1,6 @@
-import { crearMundo, L } from "./mundo.js";
-import { abrirCarta, cerrarCarta, musica } from "./carta.js";
-import { cuaderno } from "./cuaderno.js";
+import { crearMundo, L, ROMPEMUELLES, BACHES, EJES } from "./mundo.js?v=7";
+import { abrirCarta, cerrarCarta, musica } from "./carta.js?v=7";
+import { cuaderno } from "./cuaderno.js?v=7";
 
 const WHATSAPP = "51904161523";
 const $ = id => document.getElementById(id);
@@ -45,6 +45,27 @@ function trueno() {
   r.connect(f).connect(g).connect(audio.destination); r.start(t, Math.random()); r.stop(t + 1.2);
 }
 
+/* ---------------- rompemuelles y baches ---------------- */
+
+const GOLPES = [...ROMPEMUELLES.map(q => [q, false]), ...BACHES.map(([q]) => [q, true])];
+// El chofer baja la velocidad: bastante en el rompemuelles, algo en el bache que ve tarde.
+const tope = s => { let v = 50; for (const [q, bache] of GOLPES) { if (s + EJES[1] > q + .9) continue; const d = Math.max(0, q - s - EJES[0] - 1.5), b = bache ? 24 : 11; v = Math.min(v, Math.sqrt(b * b + 2 * 34 * d)); } return v; };
+// Vibra en Android. Safari de iPhone no ofrece vibración a las páginas; el interruptor oculto da un toque leve en los que lo admiten.
+let toque = null;
+function vibrar(patron) {
+  if (navigator.vibrate) { navigator.vibrate(patron); return; }
+  if (!matchMedia("(pointer: coarse)").matches) return;
+  if (!toque) { toque = document.createElement("label"); toque.ariaHidden = "true"; toque.style.display = "none"; const i = document.createElement("input"); i.type = "checkbox"; i.setAttribute("switch", ""); toque.append(i); document.head.append(toque); }
+  toque.click();
+}
+function golpe(bache, trasero) {
+  vibrar(bache ? [110, 35, 70] : trasero ? 60 : 85);
+  if (!audio || !conSonido) return;
+  const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain(), r = audio.createBufferSource(), f = audio.createBiquadFilter(), h = audio.createGain(), v = bache ? .55 : .36;
+  o.frequency.setValueAtTime(bache ? 105 : 82, t); o.frequency.exponentialRampToValueAtTime(34, t + .16); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .24); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .26);
+  r.buffer = audio.ruido; f.type = "bandpass"; f.frequency.value = bache ? 900 : 520; h.gain.setValueAtTime(v * .8, t + .01); h.gain.exponentialRampToValueAtTime(.001, t + (bache ? .3 : .17)); r.connect(f).connect(h).connect(audio.destination); r.start(t, Math.random()); r.stop(t + .32);
+}
+
 let parada = -1, antes = 0;
 function mostrarParada(i) {
   parada = i;
@@ -56,15 +77,17 @@ function cuadro(ahora) {
   if (!activo) return;
   requestAnimationFrame(cuadro);
   const pausa = (ahora - antes) / 1000 || 0, dt = Math.min(.1, pausa); antes = ahora;
-  if (pausa < .25) lento += (dt - lento) * .06; // un tropiezo suelto no cuenta como equipo lento
+  if (pausa < 1) lento += (dt - lento) * .06; // volver de otra pestaña no cuenta como equipo lento
   if (++cuadros > 45 && lento > .036) { cuadros = 0; mundo.aliviar(); }
 
   const meta = L - 6, quiere = presionado && !llegada ? 50 : 0;
   vel += (Math.min(quiere, Math.max(5, (meta - s) * 1.2)) - vel) * Math.min(1, dt * (quiere ? 1.5 : 2.4));
-  s = Math.min(meta, s + vel * dt);
+  const alto = tope(s), frena = !llegada && vel > alto + .3 ? 1 : 0; if (vel > alto) vel = Math.max(alto, vel - 62 * dt);
+  const previo = s; s = Math.min(meta, s + vel * dt);
+  if (!llegada) for (const [q, bache] of GOLPES) for (const e of EJES) if (previo + e < q && s + e >= q) golpe(bache, e < 0);
   if (!llegada && s > meta - 1.5) llegar();
   if (llegada) { tPlaza += dt; if (!quieto && Math.random() < dt * 1.25) mundo.lanzar(trueno); }
-  mundo.cuadro(dt, { s, vel, llegada, tPlaza, giro });
+  mundo.cuadro(dt, { s, vel, llegada, tPlaza, giro, frena });
 
   if (motor) { motor.gain.setTargetAtTime(conSonido && !llegada ? .16 + vel * .006 : 0, audio.currentTime, .15); motor.filtro.frequency.setTargetAtTime(130 + vel * 5, audio.currentTime, .2); }
   if (!llegada) {
