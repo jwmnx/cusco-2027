@@ -40,7 +40,7 @@ anio_nuevo(jeamy)`, viaje: true }
 ];
 
 export function cuaderno({ alTocar, viajar }) {
-  const caja = $("celdas"); let ocupado = false, seguido = false, actual = null;
+  const caja = $("celdas"); let ocupado = false, seguido = false, escribe = false, actual = null;
 
   // Baja lo justo para que se vea el final de la celda, sin perder lo anterior.
   const asomar = el => { const top = el.offsetTop + el.offsetHeight - caja.offsetTop + 28 - caja.clientHeight; if (top > caja.scrollTop) caja.scrollTo({ top, behavior: "smooth" }); };
@@ -49,7 +49,7 @@ export function cuaderno({ alTocar, viajar }) {
     const d = CELDAS[i], el = document.createElement("article"); el.className = "celda codigo";
     el.innerHTML = `<div class="entrada"><button class="correr" type="button" aria-label="Ejecutar celda ${i + 1}"><i></i></button><span class="numero" aria-hidden="true">[${i + 1}]</span><pre>${d.codigo}</pre></div>`;
     caja.append(el); const pre = el.querySelector("pre"), boton = el.querySelector(".correr"); boton.addEventListener("click", () => correr(i, el));
-    asomar(el);
+    asomar(el); escribe = true;
     {
       // Las letras se destapan en su sitio: el renglón no salta mientras se escribe.
       const letras = [], nodos = [], w = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT); while (w.nextNode()) nodos.push(w.currentNode);
@@ -58,6 +58,7 @@ export function cuaderno({ alTocar, viajar }) {
       for (const l of letras) { if (ocupado) break; l.style.visibility = ""; l.after(cursor); await espera(l.textContent === "\n" ? 70 : 38); }
       if (!ocupado) pre.innerHTML = d.codigo; else letras.forEach(l => { l.style.visibility = ""; }); cursor.remove();
     }
+    escribe = false;
     if (!ocupado && !el.classList.contains("hecha")) el.classList.add("toca");
     actual = { i, el }; if (seguido && !ocupado) correr(i, el);
   }
@@ -72,10 +73,11 @@ export function cuaderno({ alTocar, viajar }) {
     const sal = document.createElement("div"); sal.className = "salida"; sal.innerHTML = '<span class="tiempo"></span><div></div>'; el.append(sal);
     const mira = new ResizeObserver(() => asomar(el)); mira.observe(sal); const t = await d.corre(sal.lastChild); mira.disconnect(); sal.firstChild.textContent = "✓ " + t;
     el.classList.remove("corre"); el.classList.add("hecha"); $("estado").textContent = "Conectado"; ocupado = false;
-    if (!repite) { await espera(500); if (!ocupado) mostrar(i + 1); else (function reintenta() { ocupado ? setTimeout(reintenta, 300) : mostrar(i + 1); })(); }
+    if (!repite) { escribe = true; await espera(500); if (!ocupado) mostrar(i + 1); else (function reintenta() { ocupado ? setTimeout(reintenta, 300) : mostrar(i + 1); })(); }
   }
 
   $("todo").addEventListener("click", () => { alTocar(); seguido = true; $("todo").disabled = true; if (actual && !ocupado && !actual.el.classList.contains("hecha")) correr(actual.i, actual.el); });
   addEventListener("keydown", e => { if (e.key === "Enter" && (e.shiftKey || e.ctrlKey) && !$("editor").hidden && actual && !actual.el.classList.contains("hecha")) { e.preventDefault(); correr(actual.i, actual.el); } });
-  espera(700).then(() => mostrar(0));
+  espera(250).then(() => mostrar(0));
+  return () => !ocupado && !escribe && !!actual; // en calma: espera a que ella toque
 }

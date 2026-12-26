@@ -1,6 +1,5 @@
-import { crearMundo, L, ROMPEMUELLES, BACHES, EJES } from "./mundo.js?v=9";
-import { abrirCarta, cerrarCarta, musica } from "./carta.js?v=9";
-import { cuaderno } from "./cuaderno.js?v=9";
+import { abrirCarta, cerrarCarta, musica } from "./carta.js?v=10";
+import { cuaderno } from "./cuaderno.js?v=10";
 
 const WHATSAPP = "51904161523";
 const $ = id => document.getElementById(id);
@@ -19,7 +18,7 @@ const PARADAS = [
   [775, "Urcos", "", "Mira al fondo: ya se ven las luces."]
 ];
 
-let mundo, cuerdas = null;
+let proximo = 0, L = 900, EJES = [0, 0], GOLPES = [], mundo, cuerdas = null, pantalla = null;
 let s = 0, vel = 0, presionado = false, llegada = false, activo = false, giro = 0, giroX = null, tPlaza = 0, lento = .02, cuadros = 0, subida = false, techo = false, previa = null, minimo = .85;
 
 /* ---------------- sonido: motor y cohetes ---------------- */
@@ -48,7 +47,6 @@ function trueno() {
 
 /* ---------------- rompemuelles y baches ---------------- */
 
-const GOLPES = [...ROMPEMUELLES.map(q => [q, false]), ...BACHES.map(([q]) => [q, true])];
 // El chofer baja la velocidad: bastante en el rompemuelles, algo en el bache que ve tarde.
 const tope = s => { let v = 50; for (const [q, bache] of GOLPES) { if (s + EJES[1] > q + .9) continue; const d = Math.max(0, q - s - EJES[0] - 1.5), b = bache ? 24 : 11; v = Math.min(v, Math.sqrt(b * b + 2 * 34 * d)); } return v; };
 // Vibra en Android. Safari de iPhone no ofrece vibración a las páginas; el interruptor oculto da un toque leve en los que lo admiten.
@@ -90,7 +88,7 @@ function cuadro(ahora) {
   const previo = s; s = Math.min(meta, s + vel * dt);
   if (!llegada) for (const [q, bache] of GOLPES) for (const e of EJES) if (previo + e < q && s + e >= q) golpe(bache, e < 0);
   if (!llegada && s > meta - 1.5) llegar();
-  if (llegada) { tPlaza += dt; if (Math.random() < dt * 1.25) mundo.lanzar(trueno); }
+  if (llegada) { tPlaza += dt; if (tPlaza > proximo) { proximo = tPlaza + .45 + Math.random() * .95; mundo.lanzar(trueno); } }
   mundo.cuadro(dt, { s, vel, llegada, tPlaza, giro, frena });
 
   if (motor) { motor.gain.setTargetAtTime(conSonido && !llegada ? .16 + vel * .006 : 0, audio.currentTime, .15); motor.filtro.frequency.setTargetAtTime(130 + vel * 5, audio.currentTime, .2); }
@@ -103,7 +101,7 @@ function cuadro(ahora) {
 
 function llegar() {
   if (llegada) return;
-  llegada = true; presionado = false; s = L - 6;
+  llegada = true; presionado = false; s = L - 6; proximo = 2.4;
   $("viaje").classList.remove("andando");
   for (const id of ["letrero", "instruccion", "saltar", "tramo"]) $(id).hidden = true;
   $("llegada").hidden = false;
@@ -160,12 +158,11 @@ for (const a of document.querySelectorAll("[data-msg]")) {
 async function ejecutar(avance) {
   if (activo || !$("carta").hidden) return;
   encenderSonido();
-  await Promise.race([Promise.all(["900 40px Overpass", "700 40px 'Overpass Mono'"].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
-  avance("Armando el altiplano"); await new Promise(r => setTimeout(r, 60)); // deja pintar el botón antes de calcular el mundo
+  mantenerPantalla(); apurado = true; avance("Armando el altiplano"); await new Promise(r => setTimeout(r, 60)); // deja pintar el botón antes de calcular el mundo
   try {
     $("viaje").hidden = false;
-    mundo = crearMundo($("lienzo"), PARADAS, quieto);
-    addEventListener("resize", mundo.medir);
+    mundo = await armado.catch(() => { $("lienzo").replaceChildren(); return armar(); }); // si se cortó la señal, un intento más
+    mundo.medir(); addEventListener("resize", mundo.medir);
     await mundo.preparar(avance);
   } catch (e) { console.warn("Sin 3D:", e); $("editor").hidden = true; abrirFinal(); return; }
   activo = true; antes = performance.now(); mostrarParada(0);
@@ -173,7 +170,30 @@ async function ejecutar(avance) {
   requestAnimationFrame(cuadro);
 }
 
-cuaderno({ alTocar: encenderSonido, viajar: ejecutar });
+const enCalma = cuaderno({ alTocar: encenderSonido, viajar: ejecutar });
+
+// El 3D se descarga y se arma de fondo, solo en los ratos en que el cuaderno espera un toque.
+let apurado = false, turno = 0;
+async function respira() {
+  if (performance.now() - turno < 30 && (apurado || enCalma())) return;
+  do await new Promise(r => setTimeout(r, apurado ? 0 : 20)); while (!apurado && !enCalma());
+  turno = performance.now();
+}
+async function armar() {
+  const [m] = await Promise.all([import("./mundo.js?v=10"), Promise.race([Promise.all(["900 40px Overpass", "700 40px 'Overpass Mono'"].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => {})]);
+  ({ L, EJES } = m); GOLPES = [...m.ROMPEMUELLES.map(q => [q, false]), ...m.BACHES.map(([q]) => [q, true])];
+  await respira(); const w = await m.crearMundo($("lienzo"), PARADAS, quieto, respira); await w.precalentar(); return w;
+}
+const armado = armar(); armado.catch(e => console.warn("Aún sin 3D:", e));
+
+// Que el celular no apague la pantalla a mitad del viaje o de la carta; a los cinco minutos sin tocar, se suelta.
+let plazoPantalla = 0;
+async function mantenerPantalla() {
+  clearTimeout(plazoPantalla); plazoPantalla = setTimeout(() => { pantalla?.release(); pantalla = null; }, 3e5);
+  if (pantalla && !pantalla.released || document.hidden) return;
+  try { pantalla = await navigator.wakeLock?.request("screen") ?? null; } catch { pantalla = null; }
+}
+addEventListener("pointerdown", () => { if (activo || !$("carta").hidden) mantenerPantalla(); });
 $("saltar").addEventListener("click", llegar);
 $("verCarta").addEventListener("click", abrirFinal);
 for (const id of ["sonido", "musica"]) $(id).addEventListener("click", () => {
@@ -191,7 +211,7 @@ addEventListener("keydown", e => {
   if ((e.key === " " || e.key === "ArrowUp") && activo && e.target.tagName !== "BUTTON") { e.preventDefault(); pisar(true); }
 });
 addEventListener("keyup", e => { if (e.key === " " || e.key === "ArrowUp") pisar(false); });
-document.addEventListener("visibilitychange", () => { if (audio) document.hidden ? audio.suspend() : audio.resume(); });
+document.addEventListener("visibilitychange", () => { if (audio) document.hidden ? audio.suspend() : audio.resume(); if (!document.hidden && (activo || !$("carta").hidden)) mantenerPantalla(); });
 
 // Con ?info en la dirección se ve cómo corre en cada equipo.
 if (new URLSearchParams(location.search).has("info")) {
