@@ -17,13 +17,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Allura&family=Alegreya:ital,wght@0,500;1,500&family=Overpass:wght@500;700;900&family=Overpass+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=13">
+<link rel="stylesheet" href="estilo.css?v=14">
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/" } }
 </script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.core.js">
-<link rel="modulepreload" href="mundo.js?v=13">
+<link rel="modulepreload" href="mundo.js?v=14">
 </head>
 <body>
 
@@ -76,7 +76,7 @@
     <div id="llave">
       <p>Esta carta se abre con una sola llave: tu sonrisa.</p>
       <button id="abrirSonrisa" type="button">Sonreír para abrirla</button>
-      <small>Usa la cámara de adelante. Todo pasa en tu celular: tu imagen no se guarda ni se envía.</small>
+      <small>Si tu celular pide permiso para la cámara, toca Permitir. Tu imagen no se guarda ni se envía.</small>
       <button id="abrirSin" type="button">Abrir sin cámara</button>
     </div>
   </div>
@@ -100,6 +100,7 @@
     <section class="busqueda" id="busqueda">
       <p>Una cosa más. Mientras leías, el código siguió buscando ese “algo”.</p>
       <button id="buscarAlgo" type="button"><i aria-hidden="true"></i><span id="celdaAlgo">jeamy.buscar(<em>"ese algo"</em>)</span></button>
+      <small id="avisoCamara" hidden>Enciende la cámara otra vez, solo un momento.</small>
     </section>
     <nav class="respuestas" aria-label="Responder por WhatsApp">
       <a class="si" data-msg="Me apunto 🙋🏻‍♀️ Nos vemos el 31 en Cusco. ¿A qué hora me recoges?">Me apunto</a>
@@ -121,6 +122,6 @@
   <button id="cerrarVision" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
 </section>
 
-<script type="module" src="viaje.js?v=13"></script>
+<script type="module" src="viaje.js?v=14"></script>
 </body>
 </html>

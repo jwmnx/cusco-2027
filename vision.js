@@ -31,6 +31,7 @@ function linea(html = "") { const p = document.createElement("p"); p.innerHTML =
 async function teclea(texto, clase = "") { const p = linea(); p.className = clase; for (const l of texto.match(/.{1,2}/gu)) { if (!vivo) return p; p.textContent += l; await espera(26); } return p; }
 
 /* ---------- pantalla ---------- */
+let permitida = false; // ella ya aceptó la cámara en esta visita
 let vivo = null, camara = null, W = 0, H = 0, rasgos = null; // rasgos: solo los puntos del dibujo, para el final de la carta
 const tela = $("malla"), g = tela.getContext("2d"), video = $("ojo");
 function medir() { const d = Math.min(devicePixelRatio, 2); W = innerWidth; H = innerHeight; tela.width = W * d; tela.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); }
@@ -53,16 +54,51 @@ function pinta(p, f, zona, ahora) {
   return [x0, y0, x1, y1];
 }
 
+/* ---------- cámara y seguimiento del rostro ---------- */
+async function encender(sigo) {
+  const pide = navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } } });
+  pide.then(c => { if (sigo()) camara = c; else c.getTracks().forEach(t => t.stop()); }, () => {});
+  await pide; if (!sigo()) return false; permitida = true;
+  video.srcObject = camara; await video.play(); $("vision").classList.add("ve"); return true;
+}
+function rastrear(red, sigo) {
+  const r = { puntos: null, sonrisa: 0, zona: null, ve: () => visto > performance.now() - 700, para: () => cancelAnimationFrame(cuadro) };
+  let desde = 0, visto = 0, ultimo = -1, cuadro = 0, marca = null;
+  (function mira() {
+    if (!sigo() || !camara) return; cuadro = requestAnimationFrame(mira);
+    const ahora = performance.now();
+    if (video.readyState >= 2 && video.currentTime !== ultimo) {
+      ultimo = video.currentTime; const d = red.detectForVideo(video, ahora), l = d.faceLandmarks[0];
+      if (l) {
+        const vw = video.videoWidth, vh = video.videoHeight, A = video.clientHeight, B = video.clientWidth, e = Math.max(B / vw, A / vh), nuevo = l.map(q => [B / 2 - (q.x - .5) * vw * e, A / 2 + (q.y - .5) * vh * e]);
+        r.puntos = r.puntos && visto > ahora - 300 ? nuevo.map((q, i) => [q[0] * .65 + r.puntos[i][0] * .35, q[1] * .65 + r.puntos[i][1] * .35]) : nuevo; if (visto < ahora - 1500) desde = ahora; visto = ahora;
+        let s = 0; for (const c of d.faceBlendshapes[0]?.categories ?? []) if (c.categoryName === "mouthSmileLeft" || c.categoryName === "mouthSmileRight") s += c.score / 2; r.sonrisa += (s - r.sonrisa) * .4;
+      }
+    }
+    g.clearRect(0, 0, W, H); if (!r.puntos || visto < ahora - 500) return;
+    const [x0, y0, x1, y1] = pinta(r.puntos, suave((ahora - desde) / 1300), r.zona, ahora), m = 16, nueva = [x0 - m, y0 - m * 1.6, x1 + m, y1 + m];
+    marca = marca ? marca.map((v, i) => v + (nueva[i] - v) * .3) : nueva; const [a, b, c, d] = marca;
+    g.lineWidth = 2; g.strokeStyle = "#19d8cf"; g.strokeRect(a, b, c - a, d - b); g.font = "600 14px 'Overpass Mono', monospace"; const tx = "jeamy", an = g.measureText(tx).width + 14, ax = Math.max(4, a - 1), by = Math.max(24, b); g.fillStyle = "#19d8cf"; g.fillRect(ax, by - 22, an, 22); g.fillStyle = "#04211f"; g.fillText(tx, ax + 7, by - 6);
+  })();
+  return r;
+}
+// Espera una sonrisa sostenida. El mínimo baja con el tiempo y al llegar al tope se da por vista: nunca la deja atascada.
+async function esperaSonrisa(r, sigo, tope, pedido) {
+  r.zona = "sonrisa"; $("pide").textContent = pedido; $("pide").hidden = false; const medidor = linea(), t = performance.now(); let firme = 0;
+  while (sigo()) {
+    const s = (performance.now() - t) / 1000 / tope, minimo = s < .3 ? .5 : s < .6 ? .32 : .18; medidor.textContent = `sonrisa   ${barra(r.ve() ? r.sonrisa / minimo : 0)}`;
+    firme = r.ve() && r.sonrisa >= minimo ? firme + 1 : 0; if (firme >= 5) break; if (s > 1) { await teclea("No importa. Ya la vi otras veces."); await espera(900); break; } await espera(90);
+  }
+  if (!sigo()) return false; medidor.textContent = `sonrisa   ${barra(1)}`; $("pide").hidden = true; navigator.vibrate?.([40, 60, 40, 60, 160]); await espera(420); r.para(); return sigo();
+}
+
 /* ---------- la llave: resuelve true si la carta se abre y false si se cerró antes ---------- */
 export async function sonreir() {
   const sigo = entrar('carta.abrir(llave=<i>"tu sonrisa"</i>)');
   try {
-    let red, puntos = null;
+    let red;
     try {
-      const pide = navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } } });
-      pide.then(c => { if (sigo()) camara = c; else c.getTracks().forEach(t => t.stop()); }, () => {});
-      const carga = preparar(); carga.catch(() => {}); await pide; if (!sigo()) return false;
-      video.srcObject = camara; await video.play(); $("vision").classList.add("ve");
+      const carga = preparar(); carga.catch(() => {}); if (!await encender(sigo)) return false;
       if (bajado < 1) { const p = linea(), r = setInterval(() => { p.textContent = `cargando  ${barra(bajado)}`; }, 120); try { await Promise.race([carga, espera(30000).then(() => { throw new Error("tardó demasiado"); })]); p.textContent = `cargando  ${barra(1)}`; } finally { clearInterval(r); } }
       red = await carga;
     } catch (e) { // sin cámara o sin señal, la carta se abre igual
@@ -72,48 +108,34 @@ export async function sonreir() {
     }
     if (!sigo()) return false;
 
-    let zona = null, sonrisa = 0, desde = 0, visto = 0, ultimo = -1, cuadro = 0, marca = null;
-    function mira() {
-      if (!sigo() || !camara) return; cuadro = requestAnimationFrame(mira);
-      const ahora = performance.now();
-      if (video.readyState >= 2 && video.currentTime !== ultimo) {
-        ultimo = video.currentTime; const r = red.detectForVideo(video, ahora), l = r.faceLandmarks[0];
-        if (l) {
-          const vw = video.videoWidth, vh = video.videoHeight, A = video.clientHeight, B = video.clientWidth, e = Math.max(B / vw, A / vh), nuevo = l.map(q => [B / 2 - (q.x - .5) * vw * e, A / 2 + (q.y - .5) * vh * e]);
-          puntos = puntos && visto > ahora - 300 ? nuevo.map((q, i) => [q[0] * .65 + puntos[i][0] * .35, q[1] * .65 + puntos[i][1] * .35]) : nuevo; if (visto < ahora - 1500) desde = ahora; visto = ahora;
-          let s = 0; for (const c of r.faceBlendshapes[0]?.categories ?? []) if (c.categoryName === "mouthSmileLeft" || c.categoryName === "mouthSmileRight") s += c.score / 2; sonrisa += (s - sonrisa) * .4;
-        }
-      }
-      g.clearRect(0, 0, W, H); if (!puntos || visto < ahora - 500) return;
-      const [x0, y0, x1, y1] = pinta(puntos, suave((ahora - desde) / 1300), zona, ahora), m = 16, nueva = [x0 - m, y0 - m * 1.6, x1 + m, y1 + m];
-      marca = marca ? marca.map((v, i) => v + (nueva[i] - v) * .3) : nueva; const [a, b, c, d] = marca;
-      g.lineWidth = 2; g.strokeStyle = "#19d8cf"; g.strokeRect(a, b, c - a, d - b); g.font = "600 14px 'Overpass Mono', monospace"; const tx = "jeamy", an = g.measureText(tx).width + 14, ax = Math.max(4, a - 1), by = Math.max(24, b); g.fillStyle = "#19d8cf"; g.fillRect(ax, by - 22, an, 22); g.fillStyle = "#04211f"; g.fillText(tx, ax + 7, by - 6);
-    }
-    mira();
-    const veCara = () => visto > performance.now() - 700; let aviso = null, t = performance.now();
-    while (sigo() && !veCara()) { if (!aviso && performance.now() - t > 3500) aviso = linea("No te encuentro. Acércate un poco y busca luz."); if (performance.now() - t > 25000) { await teclea("No importa. Te la abro igual."); await espera(1200); return sigo(); } await espera(120); }
-    aviso?.remove(); if (!sigo()) return false; await espera(1300); await teclea("rostro    hola, Jeamy"); await espera(500); if (!sigo()) return false;
-    zona = "sonrisa"; $("pide").hidden = false; const medidor = linea(); let firme = 0; t = performance.now();
-    // El mínimo baja con el tiempo: a los treinta segundos la carta se abre sola.
-    while (sigo()) {
-      const s = (performance.now() - t) / 1000, minimo = s < 9 ? .5 : s < 18 ? .32 : .18; medidor.textContent = `sonrisa   ${barra(veCara() ? sonrisa / minimo : 0)}`;
-      firme = veCara() && sonrisa >= minimo ? firme + 1 : 0; if (firme >= 5) break; if (s > 30) { await teclea("No importa. Ya la vi otras veces."); await espera(900); break; } await espera(90);
-    }
-    if (!sigo()) return false; medidor.textContent = `sonrisa   ${barra(1)}`; $("pide").hidden = true; navigator.vibrate?.([40, 60, 40, 60, 160]); await espera(420); cancelAnimationFrame(cuadro);
-    rasgos = puntos; return await corazon(sigo, puntos, "Llave correcta", "Nadie más la tiene.", 3.4);
+    const r = rastrear(red, sigo); let aviso = null, t = performance.now();
+    while (sigo() && !r.ve()) { if (!aviso && performance.now() - t > 3500) aviso = linea("No te encuentro. Acércate un poco y busca luz."); if (performance.now() - t > 25000) { await teclea("No importa. Te la abro igual."); await espera(1200); return sigo(); } await espera(120); }
+    aviso?.remove(); if (!sigo()) return false; await espera(1300); await teclea("rostro    hola, Jeamy"); await espera(500);
+    if (!sigo() || !await esperaSonrisa(r, sigo, 30, "Sonríe para abrir la carta")) return false;
+    rasgos = r.puntos; return await corazon(sigo, r.puntos, "Llave correcta", "Nadie más la tiene.", 3.4);
   } finally { if (sigo()) cerrar(); }
 }
+
+export const yaPermitida = () => permitida;
 
 /* ---------- la respuesta, al final de la carta ---------- */
 export async function responder() {
   const sigo = entrar('jeamy.buscar(<i>"ese algo"</i>)');
   try {
-    let p = null, zona = null, cuadro = 0;
-    if (rasgos && F) { // vuelve el dibujo de luz con el que abrió la carta
+    // Si ya dio permiso, la cámara vuelve a encenderse sin preguntar. Si no, no se le insiste.
+    let r = null, p = null, zona = null, cuadro = 0;
+    if (permitida) try {
+      const red = await preparar(); if (!sigo() || !await encender(sigo)) return false;
+      r = rastrear(red, sigo); const t = performance.now(); while (sigo() && !r.ve() && performance.now() - t < 6000) await espera(120);
+      if (!r.ve()) { r.para(); r = null; apagar(); $("vision").classList.remove("ve"); } else await espera(1300);
+    } catch (e) { console.warn("Sin cámara:", e); r = null; apagar(); $("vision").classList.remove("ve"); }
+    if (!sigo()) return false;
+    if (!r && rasgos && F) { // sin cámara vuelve el dibujo de luz con el que abrió la carta
       const [a, b, c, d] = borde(rasgos), e = Math.min(W * .74 / (c - a), H * .44 / (d - b)), t0 = performance.now(); p = rasgos.map(([x, y]) => [W / 2 + (x - (a + c) / 2) * e, H * .36 + (y - (b + d) / 2) * e]);
       (function dibuja() { if (!sigo()) return; cuadro = requestAnimationFrame(dibuja); const t = performance.now(); g.clearRect(0, 0, W, H); pinta(p, suave((t - t0) / 1400), zona, t); })(); await espera(1300);
     }
-    for (const [z, texto] of [["ojos", "ojos      lindos, pero no es solo eso"], ["mirada", "mirada    cerca, muy cerca"], ["sonrisa", p ? "sonrisa   la que abrió esta carta" : "sonrisa   ..."]]) { if (!sigo()) return false; zona = z; await teclea(texto); await espera(1000); }
+    for (const [z, texto] of [["ojos", "ojos      lindos, pero no es solo eso"], ["mirada", "mirada    cerca, muy cerca"], ["sonrisa", r || p ? "sonrisa   la que abrió esta carta" : "sonrisa   ..."]]) { if (!sigo()) return false; zona = z; if (r) r.zona = z; await teclea(texto); await espera(1000); }
+    if (r) { if (!await esperaSonrisa(r, sigo, 14, "¿Me la regalas otra vez?")) return false; p = r.puntos; }
     if (!sigo()) return false; linea("<i>1 resultado encontrado</i>"); navigator.vibrate?.([40, 60, 160]); await espera(900); cancelAnimationFrame(cuadro);
     return sigo() && await corazon(sigo, p, "Era tu sonrisa", "Cuatro años buscándolo, y lo tenías puesto.", 5.6);
   } finally { if (sigo()) cerrar(); }

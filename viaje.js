@@ -1,5 +1,5 @@
-import { abrirCarta, cerrarCarta, abrirSobre, estaAbierta, musica } from "./carta.js?v=13";
-import { cuaderno } from "./cuaderno.js?v=13";
+import { abrirCarta, cerrarCarta, abrirSobre, estaAbierta, musica } from "./carta.js?v=14";
+import { cuaderno } from "./cuaderno.js?v=14";
 
 const WHATSAPP = "51904161523";
 const $ = id => document.getElementById(id);
@@ -124,13 +124,13 @@ contar(); setInterval(contar, 1000);
 
 // Su sonrisa abre el sobre. Al final de la carta, ese "algo" resulta ser la misma llave y el cielo de Cusco lo celebra.
 let vision = null, hallada = false;
-const trae = async () => vision ??= await import("./vision.js?v=13"), ahorra = navigator.connection?.saveData;
+const trae = async () => vision ??= await import("./vision.js?v=14"), ahorra = navigator.connection?.saveData;
 const adelanta = () => { if (!ahorra && !estaAbierta()) trae().then(v => v.bajar()).catch(() => {}); }; // baja durante el viaje para que la carta no la haga esperar
 $("cerrarVision").addEventListener("click", () => vision?.cerrar());
 for (const id of ["sobre", "abrirSonrisa"]) $(id).addEventListener("click", async () => {
   if (estaAbierta()) return; mantenerPantalla(); let abre = true;
   try { abre = await (await trae()).sonreir(); } catch (e) { console.warn("Sin visión:", e); }
-  if (abre && !$("carta").hidden) abrirSobre();
+  $("avisoCamara").hidden = !vision?.yaPermitida(); if (abre && !$("carta").hidden) abrirSobre();
 });
 $("abrirSin").addEventListener("click", () => abrirSobre());
 $("buscarAlgo").addEventListener("click", async () => {
@@ -199,7 +199,7 @@ async function respira() {
   turno = performance.now();
 }
 async function armar() {
-  const [m] = await Promise.all([import("./mundo.js?v=13"), Promise.race([Promise.all(["900 40px Overpass", "700 40px 'Overpass Mono'"].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => {})]);
+  const [m] = await Promise.all([import("./mundo.js?v=14"), Promise.race([Promise.all(["900 40px Overpass", "700 40px 'Overpass Mono'"].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => {})]);
   ({ L, EJES } = m); GOLPES = [...m.ROMPEMUELLES.map(q => [q, false]), ...m.BACHES.map(([q]) => [q, true])];
   await respira(); const w = await m.crearMundo($("lienzo"), PARADAS, quieto, respira); await w.precalentar(); return w;
 }
