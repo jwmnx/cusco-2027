@@ -1,6 +1,6 @@
-import { crearMundo, L, ROMPEMUELLES, BACHES, EJES } from "./mundo.js?v=8";
-import { abrirCarta, cerrarCarta, musica } from "./carta.js?v=8";
-import { cuaderno } from "./cuaderno.js?v=8";
+import { crearMundo, L, ROMPEMUELLES, BACHES, EJES } from "./mundo.js?v=9";
+import { abrirCarta, cerrarCarta, musica } from "./carta.js?v=9";
+import { cuaderno } from "./cuaderno.js?v=9";
 
 const WHATSAPP = "51904161523";
 const $ = id => document.getElementById(id);
