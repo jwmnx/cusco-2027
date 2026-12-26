@@ -17,13 +17,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Allura&family=Alegreya:ital,wght@0,500;1,500&family=Overpass:wght@500;700;900&family=Overpass+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=11">
+<link rel="stylesheet" href="estilo.css?v=13">
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/" } }
 </script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.core.js">
-<link rel="modulepreload" href="mundo.js?v=11">
+<link rel="modulepreload" href="mundo.js?v=13">
 </head>
 <body>
 
@@ -73,7 +73,12 @@
         <span class="lacre"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M16 6h8v5h5v5h5v8h-5v5h-5v5h-8v-5h-5v-5H6v-8h5v-5h5z"/><circle cx="20" cy="20" r="4.6"/></svg></span>
       </span>
     </button>
-    <p id="tocaSobre">Toca el sobre para abrirlo</p>
+    <div id="llave">
+      <p>Esta carta se abre con una sola llave: tu sonrisa.</p>
+      <button id="abrirSonrisa" type="button">Sonreír para abrirla</button>
+      <small>Usa la cámara de adelante. Todo pasa en tu celular: tu imagen no se guarda ni se envía.</small>
+      <button id="abrirSin" type="button">Abrir sin cámara</button>
+    </div>
   </div>
 
   <article id="hoja" hidden>
@@ -93,9 +98,8 @@
     <p class="pregunta">¿Recibimos juntos el 2027? Que esta vez nos salga mejor que el año pasado.</p>
     <p class="firma">Wilfredo, cara de oso 🐻</p>
     <section class="busqueda" id="busqueda">
-      <p>Una cosa más. Ese “algo” no salió en el código ni en la carta. Falta buscarlo en ti.</p>
-      <button id="buscarAlgo" type="button"><i aria-hidden="true"></i><span id="celdaAlgo">jeamy.buscar(<em>"ese algo"</em>,<br>&nbsp;&nbsp;con=camara)</span></button>
-      <small>Usa la cámara de adelante. Todo pasa en tu celular: no se graba ni se envía nada.</small>
+      <p>Una cosa más. Mientras leías, el código siguió buscando ese “algo”.</p>
+      <button id="buscarAlgo" type="button"><i aria-hidden="true"></i><span id="celdaAlgo">jeamy.buscar(<em>"ese algo"</em>)</span></button>
     </section>
     <nav class="respuestas" aria-label="Responder por WhatsApp">
       <a class="si" data-msg="Me apunto 🙋🏻‍♀️ Nos vemos el 31 en Cusco. ¿A qué hora me recoges?">Me apunto</a>
@@ -108,14 +112,15 @@
   <button id="completa" type="button" hidden>Mostrar toda la carta</button>
 </main>
 
-<!-- 4. La cámara busca ese algo -->
-<section id="vision" aria-label="Búsqueda con la cámara" hidden>
+<!-- 4. La sonrisa que abre la carta -->
+<section id="vision" aria-label="La llave de la carta" hidden>
   <video id="ojo" playsinline muted></video><canvas id="malla" aria-hidden="true"></canvas>
+  <p id="pide" role="status" hidden>Sonríe para abrir la carta</p>
   <div id="consola" role="status"></div>
-  <div id="hallado" role="status" hidden><strong>Era tu sonrisa</strong><span>Cuatro años buscándolo, y lo tenías puesto.</span></div>
-  <button id="cerrarVision" type="button" aria-label="Cerrar la cámara"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  <div id="hallado" role="status" hidden><strong></strong><span></span></div>
+  <button id="cerrarVision" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
 </section>
 
-<script type="module" src="viaje.js?v=12"></script>
+<script type="module" src="viaje.js?v=13"></script>
 </body>
 </html>

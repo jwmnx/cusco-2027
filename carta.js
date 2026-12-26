@@ -14,9 +14,10 @@ export function abrirCarta(foto) {
 }
 export function cerrarCarta() { if (!hoja.hidden) terminar(); carta.hidden = true; }
 let abierto = false;
-sobre.addEventListener("click", async () => {
+export const estaAbierta = () => abierto;
+export async function abrirSobre() {
   if (abierto) return; abierto = true;
-  $("tocaSobre").style.visibility = "hidden";
+  $("llave").classList.add("usada");
   {
     // Si el celular va cargado, el fin de la animación puede tardar o no llegar: el reloj garantiza que la carta abra.
     const mueve = (el, a, b, ms, curva = "ease", extra = {}) => Promise.race([el.animate([a, b], { duration: ms, easing: curva, fill: "forwards", ...extra }).finished, new Promise(r => setTimeout(r, ms + (extra.delay ?? 0) + 120))]);
@@ -41,7 +42,7 @@ sobre.addEventListener("click", async () => {
   hoja.classList.add("entra"); escribir();
   await espera(300); $("mesa").hidden = true;
   $("titulo").tabIndex = -1; $("titulo").focus({ preventScroll: true });
-});
+}
 
 /* ---------- escritura ---------- */
 function envolver(el, clase) { const s = document.createElement("span"); s.className = clase; s.append(...el.childNodes); el.append(s); return s; }

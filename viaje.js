@@ -1,5 +1,5 @@
-import { abrirCarta, cerrarCarta, musica } from "./carta.js?v=11";
-import { cuaderno } from "./cuaderno.js?v=11";
+import { abrirCarta, cerrarCarta, abrirSobre, estaAbierta, musica } from "./carta.js?v=13";
+import { cuaderno } from "./cuaderno.js?v=13";
 
 const WHATSAPP = "51904161523";
 const $ = id => document.getElementById(id);
@@ -87,6 +87,7 @@ function cuadro(ahora) {
   const alto = tope(s), frena = !llegada && vel > alto + .3 ? 1 : 0; if (vel > alto) vel = Math.max(alto, vel - 62 * dt);
   const previo = s; s = Math.min(meta, s + vel * dt);
   if (!llegada) for (const [q, bache] of GOLPES) for (const e of EJES) if (previo + e < q && s + e >= q) golpe(bache, e < 0);
+  if (previo < 60 && s >= 60) adelanta();
   if (!llegada && s > meta - 1.5) llegar();
   if (llegada) { tPlaza += dt; if (tPlaza > proximo) { proximo = tPlaza + .45 + Math.random() * .95; mundo.lanzar(trueno, null, corazones > 0); corazones--; } }
   mundo.cuadro(dt, { s, vel, llegada, tPlaza, giro, frena });
@@ -104,7 +105,7 @@ function llegar() {
   llegada = true; presionado = false; s = L - 6; proximo = 2.4;
   $("viaje").classList.remove("andando");
   for (const id of ["letrero", "instruccion", "saltar", "tramo"]) $(id).hidden = true;
-  $("llegada").hidden = false;
+  $("llegada").hidden = false; adelanta();
   if (audio) { cuerdas ??= musica(audio); cuerdas(conSonido, true); }
   for (const [ms, x] of [[0, -14], [350, 16], [900, 0]]) setTimeout(() => mundo.lanzar(trueno, x), ms);
 }
@@ -121,22 +122,22 @@ contar(); setInterval(contar, 1000);
 
 /* ---------------- 3. final y botones ---------------- */
 
-// Al final de la carta, la cámara busca ese "algo". Si lo encuentra, el cielo de Cusco lo celebra con corazones.
+// Su sonrisa abre el sobre. Al final de la carta, ese "algo" resulta ser la misma llave y el cielo de Cusco lo celebra.
 let vision = null, hallada = false;
-{
-  const trae = async () => vision ??= await import("./vision.js?v=11");
-  // el modelo se va bajando cuando ella ya está llegando al final, salvo que ahorre datos
-  new IntersectionObserver((l, o) => { if (l.some(e => e.isIntersecting)) { o.disconnect(); if (!navigator.connection?.saveData) trae().then(v => v.preparar()).catch(() => {}); } }).observe($("busqueda"));
-  $("cerrarVision").addEventListener("click", () => vision?.cerrar());
-  $("buscarAlgo").addEventListener("click", async () => {
-    mantenerPantalla();
-    try {
-      if (!await (await trae()).buscar()) return;
-      $("celdaAlgo").innerHTML = "Encontrado: <em>tu sonrisa</em>"; hallada = true;
-      if (mundo) { corazones = 9; proximo = tPlaza + .3; mundo.anunciar("Era tu sonrisa", "búsqueda terminada", "CUSCO 2027", "ven a estrenarlo"); history.back(); }
-    } catch (e) { console.warn("Sin visión:", e); }
-  });
-}
+const trae = async () => vision ??= await import("./vision.js?v=13"), ahorra = navigator.connection?.saveData;
+const adelanta = () => { if (!ahorra && !estaAbierta()) trae().then(v => v.bajar()).catch(() => {}); }; // baja durante el viaje para que la carta no la haga esperar
+$("cerrarVision").addEventListener("click", () => vision?.cerrar());
+for (const id of ["sobre", "abrirSonrisa"]) $(id).addEventListener("click", async () => {
+  if (estaAbierta()) return; mantenerPantalla(); let abre = true;
+  try { abre = await (await trae()).sonreir(); } catch (e) { console.warn("Sin visión:", e); }
+  if (abre && !$("carta").hidden) abrirSobre();
+});
+$("abrirSin").addEventListener("click", () => abrirSobre());
+$("buscarAlgo").addEventListener("click", async () => {
+  mantenerPantalla(); try { if (!await (await trae()).responder()) return; } catch (e) { console.warn("Sin visión:", e); }
+  $("celdaAlgo").innerHTML = "Encontrado: <em>tu sonrisa</em>"; hallada = true;
+  if (mundo) { corazones = 9; proximo = tPlaza + .3; mundo.anunciar("Era tu sonrisa", "búsqueda terminada", "CUSCO 2027", "ven a estrenarlo"); history.back(); }
+});
 
 function abrirFinal() {
   const foto = activo ? mundo.foto() : null;
@@ -144,7 +145,7 @@ function abrirFinal() {
   if (motor) motor.gain.value = 0;
   if (audio) { cuerdas ??= musica(audio); cuerdas(conSonido); }
   $("viaje").hidden = true; $("musica").textContent = $("sonido").textContent;
-  abrirCarta(foto);
+  abrirCarta(foto); if (!ahorra && !estaAbierta()) setTimeout(() => trae().then(v => v.preparar()).catch(() => {}), 1500);
   if (hallada) $("busqueda").scrollIntoView({ block: "start" });
   $("cerrarCarta").hidden = !mundo;
   if (mundo) history.pushState({ carta: true }, "");
@@ -198,7 +199,7 @@ async function respira() {
   turno = performance.now();
 }
 async function armar() {
-  const [m] = await Promise.all([import("./mundo.js?v=11"), Promise.race([Promise.all(["900 40px Overpass", "700 40px 'Overpass Mono'"].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => {})]);
+  const [m] = await Promise.all([import("./mundo.js?v=13"), Promise.race([Promise.all(["900 40px Overpass", "700 40px 'Overpass Mono'"].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => {})]);
   ({ L, EJES } = m); GOLPES = [...m.ROMPEMUELLES.map(q => [q, false]), ...m.BACHES.map(([q]) => [q, true])];
   await respira(); const w = await m.crearMundo($("lienzo"), PARADAS, quieto, respira); await w.precalentar(); return w;
 }
