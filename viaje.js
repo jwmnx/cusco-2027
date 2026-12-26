@@ -123,8 +123,8 @@ contar(); setInterval(contar, 1000);
 
 // Al final de la carta, la cámara busca ese "algo". Si lo encuentra, el cielo de Cusco lo celebra con corazones.
 let vision = null, hallada = false;
-if (new URLSearchParams(location.search).has("vision")) {
-  $("busqueda").hidden = false; const trae = async () => vision ??= await import("./vision.js?v=11");
+{
+  const trae = async () => vision ??= await import("./vision.js?v=11");
   // el modelo se va bajando cuando ella ya está llegando al final, salvo que ahorre datos
   new IntersectionObserver((l, o) => { if (l.some(e => e.isIntersecting)) { o.disconnect(); if (!navigator.connection?.saveData) trae().then(v => v.preparar()).catch(() => {}); } }).observe($("busqueda"));
   $("cerrarVision").addEventListener("click", () => vision?.cerrar());
