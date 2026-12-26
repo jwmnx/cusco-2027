@@ -17,13 +17,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Allura&family=Alegreya:ital,wght@0,500;1,500&family=Overpass:wght@500;700;900&family=Overpass+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=10">
+<link rel="stylesheet" href="estilo.css?v=11">
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/" } }
 </script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.core.js">
-<link rel="modulepreload" href="mundo.js?v=10">
+<link rel="modulepreload" href="mundo.js?v=11">
 </head>
 <body>
 
@@ -92,6 +92,11 @@
     <p>Lo de Machu Picchu lo planeamos esa noche, con fecha y todo. Yo sigo entrenando para la pose.</p>
     <p class="pregunta">¿Recibimos juntos el 2027? Que esta vez nos salga mejor que el año pasado.</p>
     <p class="firma">Wilfredo, cara de oso 🐻</p>
+    <section class="busqueda" id="busqueda" hidden>
+      <p>Una cosa más. Ese “algo” no salió en el código ni en la carta. Falta buscarlo en ti.</p>
+      <button id="buscarAlgo" type="button"><i aria-hidden="true"></i><span id="celdaAlgo">jeamy.buscar(<em>"ese algo"</em>,<br>&nbsp;&nbsp;con=camara)</span></button>
+      <small>Usa la cámara de adelante. Todo pasa en tu celular: no se graba ni se envía nada.</small>
+    </section>
     <nav class="respuestas" aria-label="Responder por WhatsApp">
       <a class="si" data-msg="Me apunto 🙋🏻‍♀️ Nos vemos el 31 en Cusco. ¿A qué hora me recoges?">Me apunto</a>
       <a data-msg="Quiero ir, pero tengo turno. ¿Buscamos otra fecha en enero?">Tengo turno, busquemos otra fecha</a>
@@ -103,6 +108,14 @@
   <button id="completa" type="button" hidden>Mostrar toda la carta</button>
 </main>
 
-<script type="module" src="viaje.js?v=10"></script>
+<!-- 4. La cámara busca ese algo -->
+<section id="vision" aria-label="Búsqueda con la cámara" hidden>
+  <video id="ojo" playsinline muted></video><canvas id="malla" aria-hidden="true"></canvas>
+  <div id="consola" role="status"></div>
+  <div id="hallado" role="status" hidden><strong>Era tu sonrisa</strong><span>Cuatro años buscándolo, y lo tenías puesto.</span></div>
+  <button id="cerrarVision" type="button" aria-label="Cerrar la cámara"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+</section>
+
+<script type="module" src="viaje.js?v=11"></script>
 </body>
 </html>

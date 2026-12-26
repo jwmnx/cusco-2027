@@ -52,7 +52,7 @@ caja.innerHTML = `<span class="tinta"></span> <span class="oso"></span><svg clas
 caja.firstChild.textContent = nombre; caja.querySelector(".oso").textContent = oso;
 
 const limpia = t => t.toLocaleLowerCase("es").replace(/[^\p{L}\p{N}]/gu, "");
-const parrafos = [...hoja.querySelectorAll("p:not(.firma)")].map(p => {
+const parrafos = [...hoja.querySelectorAll(":scope > p:not(.firma)")].map(p => {
   const palabras = p.textContent.trim().split(/\s+/).map(t => { const s = document.createElement("span"); s.className = "palabra"; s.textContent = t; return s; });
   p.replaceChildren(...palabras.flatMap((s, i) => i ? [" ", s] : [s]));
   const solo = palabras.map(s => limpia(s.textContent));
@@ -84,7 +84,7 @@ function escribir() {
     else { const [a, b] = p.fotos.children; a.style.setProperty("--en", s(p.en)); b.style.setProperty("--en", s(p.en + .7)); b.querySelectorAll("path").forEach((l, i) => { l.style.setProperty("--en", s(p.en + 1.2 + i * .32)); l.style.setProperty("--dura", "1.1s"); }); }
   }
   const rub = caja.querySelector("path"); rub.style.setProperty("--en", s(t - .3)); rub.style.setProperty("--dura", ".9s");
-  caja.querySelector(".oso").style.setProperty("--en", s(t + .2)); hoja.querySelector(".respuestas").style.setProperty("--en", s(t + .7));
+  caja.querySelector(".oso").style.setProperty("--en", s(t + .2)); hoja.querySelector(".busqueda").style.setProperty("--en", s(t + .7)); hoja.querySelector(".respuestas").style.setProperty("--en", s(t + ($("busqueda").hidden ? .7 : 1.5)));
 
   const capa = document.createElement("div"); capa.className = "luz"; capa.setAttribute("aria-hidden", "true"); capa.innerHTML = '<div class="pluma"><i></i><i></i><i></i></div>'; hoja.append(capa);
   const cuadros = []; let ultimo = 0;

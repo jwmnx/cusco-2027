@@ -1,5 +1,5 @@
-import { abrirCarta, cerrarCarta, musica } from "./carta.js?v=10";
-import { cuaderno } from "./cuaderno.js?v=10";
+import { abrirCarta, cerrarCarta, musica } from "./carta.js?v=11";
+import { cuaderno } from "./cuaderno.js?v=11";
 
 const WHATSAPP = "51904161523";
 const $ = id => document.getElementById(id);
@@ -18,7 +18,7 @@ const PARADAS = [
   [775, "Urcos", "", "Mira al fondo: ya se ven las luces."]
 ];
 
-let proximo = 0, L = 900, EJES = [0, 0], GOLPES = [], mundo, cuerdas = null, pantalla = null;
+let proximo = 0, corazones = 0, L = 900, EJES = [0, 0], GOLPES = [], mundo, cuerdas = null, pantalla = null;
 let s = 0, vel = 0, presionado = false, llegada = false, activo = false, giro = 0, giroX = null, tPlaza = 0, lento = .02, cuadros = 0, subida = false, techo = false, previa = null, minimo = .85;
 
 /* ---------------- sonido: motor y cohetes ---------------- */
@@ -88,7 +88,7 @@ function cuadro(ahora) {
   const previo = s; s = Math.min(meta, s + vel * dt);
   if (!llegada) for (const [q, bache] of GOLPES) for (const e of EJES) if (previo + e < q && s + e >= q) golpe(bache, e < 0);
   if (!llegada && s > meta - 1.5) llegar();
-  if (llegada) { tPlaza += dt; if (tPlaza > proximo) { proximo = tPlaza + .45 + Math.random() * .95; mundo.lanzar(trueno); } }
+  if (llegada) { tPlaza += dt; if (tPlaza > proximo) { proximo = tPlaza + .45 + Math.random() * .95; mundo.lanzar(trueno, null, corazones > 0); corazones--; } }
   mundo.cuadro(dt, { s, vel, llegada, tPlaza, giro, frena });
 
   if (motor) { motor.gain.setTargetAtTime(conSonido && !llegada ? .16 + vel * .006 : 0, audio.currentTime, .15); motor.filtro.frequency.setTargetAtTime(130 + vel * 5, audio.currentTime, .2); }
@@ -121,6 +121,23 @@ contar(); setInterval(contar, 1000);
 
 /* ---------------- 3. final y botones ---------------- */
 
+// Al final de la carta, la cámara busca ese "algo". Si lo encuentra, el cielo de Cusco lo celebra con corazones.
+let vision = null, hallada = false;
+if (new URLSearchParams(location.search).has("vision")) {
+  $("busqueda").hidden = false; const trae = async () => vision ??= await import("./vision.js?v=11");
+  // el modelo se va bajando cuando ella ya está llegando al final, salvo que ahorre datos
+  new IntersectionObserver((l, o) => { if (l.some(e => e.isIntersecting)) { o.disconnect(); if (!navigator.connection?.saveData) trae().then(v => v.preparar()).catch(() => {}); } }).observe($("busqueda"));
+  $("cerrarVision").addEventListener("click", () => vision?.cerrar());
+  $("buscarAlgo").addEventListener("click", async () => {
+    mantenerPantalla();
+    try {
+      if (!await (await trae()).buscar()) return;
+      $("celdaAlgo").innerHTML = "Encontrado: <em>tu sonrisa</em>"; hallada = true;
+      if (mundo) { corazones = 9; proximo = tPlaza + .3; mundo.anunciar("Era tu sonrisa", "búsqueda terminada", "CUSCO 2027", "ven a estrenarlo"); history.back(); }
+    } catch (e) { console.warn("Sin visión:", e); }
+  });
+}
+
 function abrirFinal() {
   const foto = activo ? mundo.foto() : null;
   activo = false;
@@ -128,15 +145,16 @@ function abrirFinal() {
   if (audio) { cuerdas ??= musica(audio); cuerdas(conSonido); }
   $("viaje").hidden = true; $("musica").textContent = $("sonido").textContent;
   abrirCarta(foto);
+  if (hallada) $("busqueda").scrollIntoView({ block: "start" });
   $("cerrarCarta").hidden = !mundo;
   if (mundo) history.pushState({ carta: true }, "");
 }
 
 // De la carta se vuelve a la plaza con la X, con Esc o con el botón Atrás del celular.
 function volverAPlaza() {
-  if ($("carta").hidden || !mundo) return;
+  vision?.cerrar(); if ($("carta").hidden || !mundo) return;
   cerrarCarta();
-  $("viaje").hidden = false; $("verCarta").textContent = "Volver a la carta"; $("verCarta").focus({ preventScroll: true });
+  $("viaje").hidden = false; $("verCarta").textContent = hallada ? "Responder la invitación" : "Volver a la carta"; $("verCarta").focus({ preventScroll: true });
   cuerdas?.(conSonido, true);
   if (!activo) { activo = true; antes = performance.now(); requestAnimationFrame(cuadro); }
 }
@@ -180,7 +198,7 @@ async function respira() {
   turno = performance.now();
 }
 async function armar() {
-  const [m] = await Promise.all([import("./mundo.js?v=10"), Promise.race([Promise.all(["900 40px Overpass", "700 40px 'Overpass Mono'"].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => {})]);
+  const [m] = await Promise.all([import("./mundo.js?v=11"), Promise.race([Promise.all(["900 40px Overpass", "700 40px 'Overpass Mono'"].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => {})]);
   ({ L, EJES } = m); GOLPES = [...m.ROMPEMUELLES.map(q => [q, false]), ...m.BACHES.map(([q]) => [q, true])];
   await respira(); const w = await m.crearMundo($("lienzo"), PARADAS, quieto, respira); await w.precalentar(); return w;
 }

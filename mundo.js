@@ -903,6 +903,7 @@ export async function crearMundo(caja, PARADAS, quieto, respira = async () => {}
 
   await respira();
   /* ---------- el estrado y los artistas ---------- */
+  let anunciar = () => {};
   const concierto = await (async function () {
     const es = new THREE.Group(); es.position.set(EX, Y0, Z(EQ)); es.scale.setScalar(1.32); plaza.add(es); const f = new Fardo(es), H = 1.75, W = 20, D = 8.4;
     const tarima = new THREE.MeshStandardMaterial({ color: "#0b0c0e", roughness: .35 }), tela = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78 }), osc = new THREE.MeshStandardMaterial({ color: "#0a0b0c", roughness: .7 }), cromo = new THREE.MeshStandardMaterial({ color: "#b9bfc4", roughness: .2, metalness: 1 }), platillo = new THREE.MeshStandardMaterial({ color: "#c79a3a", roughness: .25, metalness: 1 });
@@ -978,6 +979,7 @@ export async function crearMundo(caja, PARADAS, quieto, respira = async () => {}
     const letrero = (grande, chico, a, b) => lienzo(1024, 440, (c, w, h) => { const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(0, 0, w, h); c.strokeStyle = "rgba(255,255,255,.14)"; c.lineWidth = 7; for (let i = 0; i < 9; i++) for (let k = 0; k < 3; k++) { const x = i * 128, y = k * 200 + 20, r = 15; c.beginPath(); [[-1, -3], [1, -3], [1, -2], [2, -2], [2, -1], [3, -1], [3, 1], [2, 1], [2, 2], [1, 2], [1, 3], [-1, 3], [-1, 2], [-2, 2], [-2, 1], [-3, 1], [-3, -1], [-2, -1], [-2, -2], [-1, -2]].forEach(([u, v], j) => c[j ? "lineTo" : "moveTo"](x + u * r, y + v * r)); c.closePath(); c.stroke(); } c.fillStyle = "#fff"; c.textAlign = "center"; c.textBaseline = "middle"; calza(c, grande, 930, 206); c.fillText(grande, w / 2, 195); c.font = "700 66px Overpass, Arial"; c.fillText(chico, w / 2, 340); });
     const mp = new THREE.ShaderMaterial({ uniforms: { a: { value: letrero("¡Hola, Jeamy!", "qué bueno que viniste", "#0aa79b", "#a3126a") }, b: { value: letrero("CUSCO 2027", "Rock y Feliz Año Nuevo", "#d8361f", "#f0a51c") }, t: uT, on: { value: 1 } }, vertexShader: "varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
       fragmentShader: "uniform sampler2D a,b;uniform float t,on;varying vec2 u;void main(){float v=sin(t*.62+1.2+u.x*.28);vec3 c=mix(texture2D(b,u).rgb,texture2D(a,u).rgb,step(0.,v))*smoothstep(.0,.07,abs(v));float e=step(u.y,.05+.13*abs(sin(floor(u.x*42.)*1.7+t*5.)*sin(floor(u.x*42.)*.6-t*3.1)));c=mix(c,vec3(1.,.9,.6),e*.7);gl_FragColor=vec4(c*1.25*on,1.);}" });
+    anunciar = (a, a2, b, b2) => { for (const k of ["a", "b"]) mp.uniforms[k].value.dispose(); mp.uniforms.a.value = letrero(a, a2, "#c2185b", "#f0a51c"); mp.uniforms.b.value = letrero(b, b2, "#d8361f", "#f0a51c"); };
     const pant = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 4.9), mp); pant.position.set(.4, H + 5.05, -3.55); es.add(pant); const marco = new THREE.Mesh(bx(11.7, 5.2, .2), osc); marco.position.set(.4, H + 5.05, -3.68); es.add(marco);
 
     // haces de luz móviles
@@ -1017,18 +1019,19 @@ export async function crearMundo(caja, PARADAS, quieto, respira = async () => {}
   for (let k = 0; k < 6; k++) {
     const n = 190, E = 9, v = [], i2 = [], tmp = new V3(); for (let i = 0; i < n; i++) { tmp.randomDirection().multiplyScalar(k % 3 === 2 ? 1 : .72 + Math.random() * .28); const r = Math.random(); for (let e = 0; e < E; e++) { v.push(tmp.x, tmp.y, tmp.z); i2.push(e / E, r); } }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3)); g.setAttribute("e", new THREE.Float32BufferAttribute(i2, 2));
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { T: { value: 99 }, c: { value: new V3() }, col: { value: C("#fff") }, col2: { value: C("#fff") }, R: { value: 26 }, esc: uEsc, sauce: { value: k % 3 === 1 ? 1 : 0 } },
-      vertexShader: `attribute vec2 e;uniform float T,R,esc,sauce;uniform vec3 c;varying float a;varying float q;varying float s;
+    { const h = []; for (let i = 0; i < n; i++) { const a = i / n * PI * 2, k = i % 4 ? .97 + Math.random() * .06 : .3 + Math.random() * .6; for (let e = 0; e < E; e++) h.push(16 * Math.sin(a) ** 3 / 15 * k, (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a) + 2) / 15 * k, 0); } g.setAttribute("h", new THREE.Float32BufferAttribute(h, 3)); }
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { cor: { value: 0 }, T: { value: 99 }, c: { value: new V3() }, col: { value: C("#fff") }, col2: { value: C("#fff") }, R: { value: 26 }, esc: uEsc, sauce: { value: k % 3 === 1 ? 1 : 0 } },
+      vertexShader: `attribute vec2 e;attribute vec3 h;uniform float T,R,esc,sauce,cor;uniform vec3 c;varying float a;varying float q;varying float s;
       void main(){ float tt=T-e.x*mix(.32,.8,sauce); vec3 p; if(T<0.){ p=c+vec3(sin(e.y*6.)*.12,(T-e.x*.1)*44.,0.); a=(1.-e.x)*step(e.y,.05)*.9; s=.8; q=0.; }
-        else { float t=max(tt,0.); float r=(1.-exp(-2.1*t))*R; p=c+position*r-vec3(0.,(1.5+sauce*2.)*t*t,0.); float vida=2.3+sauce*1.2+e.y*.7; float f=clamp(1.-T/vida,0.,1.); a=(1.-e.x)*(1.-e.x)*f*step(0.,tt)*(T>1.1?.55+.45*sin(T*42.+e.y*60.):1.); s=mix(1.,.45,e.x); q=clamp(T/1.6,0.,1.); }
+        else { float t=max(tt,0.); float r=(1.-exp(-2.1*t))*R; p=c+mix(position,h,cor)*r-vec3(0.,(1.5+sauce*2.)*t*t*(1.-.6*cor),0.); float vida=2.3+sauce*1.2+e.y*.7; float f=clamp(1.-T/vida,0.,1.); a=(1.-e.x)*(1.-e.x)*f*step(0.,tt)*(T>1.1?.55+.45*sin(T*42.+e.y*60.):1.); s=mix(1.,.45,e.x); q=clamp(T/1.6,0.,1.); }
         vec4 m=viewMatrix*vec4(p,1.); gl_PointSize=clamp(esc*.34*s/-m.z,1.,9.); gl_Position=projectionMatrix*m; }`,
       fragmentShader: "uniform vec3 col,col2;varying float a,q,s;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;float b=pow(1.-d*2.,1.6);gl_FragColor=vec4(mix(col,col2,q)*b*a*8.+vec3(4.)*b*a*(1.-q)*step(.9,s),1.);}" });
     const o = new THREE.Points(g, m); o.frustumCulled = false; o.visible = false; o.aparte = true; /* se mueve en el sombreador: no se recorta por tramos */ escena.add(o); fuegos.push(o);
   }
   const TONOS = [["#19d8cf", "#0b6f92"], ["#ffbe52", "#c4470f"], ["#ffffff", "#19d8cf"], ["#ff3f6e", "#7a1140"], ["#ffc861", "#ff7a1c"], ["#19d8cf", "#ffffff"]];
-  function lanzar(sonar, x = null) {
-    const f = fuegos.find(o => o.material.uniforms.T.value > 4); if (!f) return; const u = f.material.uniforms, t = TONOS[Math.floor(Math.random() * TONOS.length)];
-    u.c.value.set(x ?? (Math.random() - .5) * 62, Y0 + (camara.aspect < 1 ? 40 : 52) + Math.random() * 25, Z(88 + Math.random() * 26)); u.T.value = -.95; u.col.value.set(t[0]); u.col2.value.set(t[1]); u.R.value = 17 + Math.random() * 13; f.visible = true; f.sonar = sonar; f.estallo = false;
+  function lanzar(sonar, x = null, corazon = false) {
+    const f = fuegos.find(o => o.material.uniforms.T.value > 4); if (!f) return; const u = f.material.uniforms, t = corazon ? [["#ff3f6e", "#ff8fb0"], ["#ffc861", "#ff3f6e"], ["#ff5a7d", "#ffd0dc"]][Math.floor(Math.random() * 3)] : TONOS[Math.floor(Math.random() * TONOS.length)]; u.cor.value = corazon ? 1 : 0; if (corazon) x = (Math.random() - .5) * (camara.aspect < 1 ? 26 : 56);
+    u.c.value.set(x ?? (Math.random() - .5) * 62, Y0 + (camara.aspect < 1 ? 40 : 52) + Math.random() * 25, Z(88 + Math.random() * 26)); u.T.value = -.95; u.col.value.set(t[0]); u.col2.value.set(t[1]); u.R.value = 17 + Math.random() * (corazon ? 5 : 13); f.visible = true; f.sonar = sonar; f.estallo = false;
   }
 
   await respira();
@@ -1119,7 +1122,7 @@ export async function crearMundo(caja, PARADAS, quieto, respira = async () => {}
     return Promise.race([lista, new Promise(r => setTimeout(r, 9000))]);
   }
   const foto = () => { comp.render(0); return renderer.domElement.toDataURL("image/jpeg", .82); };
-  return { cuadro, foto, medir, lanzar, aliviar, nitidez, // Se dibuja una vez cada extremo del viaje durante la carga. Así los materiales y las luces
+  return { cuadro, foto, medir, lanzar, anunciar: (...a) => anunciar(...a), aliviar, nitidez, // Se dibuja una vez cada extremo del viaje durante la carga. Así los materiales y las luces
     // de la plaza ya están listos cuando asoma en el camino, y el bus no se detiene.
     // Mientras ella lee el cuaderno se van preparando los materiales de cada tramo.
     precalentar: async () => { for (const [s, llegada] of [[L - 6, true], [560, false], [0, false]]) { await respira(); await compila(s, llegada); } },
